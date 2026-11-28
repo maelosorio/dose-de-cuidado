@@ -1,11 +1,34 @@
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { login } from '../services/authService'
+import { mensagemDeErro } from '../services/api'
 
 function Login() {
   const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  const [erro, setErro] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault()
-    navigate('/dashboard')
+
+    // Estado ocioso: validação local antes de usar a rede
+    if (!email || !senha) {
+      setErro('Preencha o e-mail e a senha.')
+      return
+    }
+
+    setIsSubmitting(true) // carregando
+    setErro('')
+    try {
+      await login(email, senha)
+      navigate('/dashboard') // sucesso
+    } catch (err) {
+      setErro(mensagemDeErro(err)) // erro
+    } finally {
+      setIsSubmitting(false) // roda sempre
+    }
   }
 
   return (
@@ -48,6 +71,8 @@ function Login() {
               </label>
               <input
                 type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="seuemail@exemplo.com"
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
@@ -59,24 +84,33 @@ function Login() {
               </label>
               <input
                 type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
                 placeholder="********"
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
+            {erro && (
+              <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
+                {erro}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="w-full bg-blue-800 text-white font-semibold py-2 rounded-lg hover:bg-blue-900 transition"
+              disabled={isSubmitting}
+              className="w-full bg-blue-800 text-white font-semibold py-2 rounded-lg hover:bg-blue-900 transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              ENTRAR
+              {isSubmitting ? 'ENTRANDO...' : 'ENTRAR'}
             </button>
           </form>
 
           <p className="text-center text-sm text-gray-500 mt-6">
             Não tem uma conta?{' '}
-            <a href="#" className="text-blue-700 font-medium">
+            <Link to="/cadastro" className="text-blue-700 font-medium">
               Cadastre-se
-            </a>
+            </Link>
           </p>
         </div>
       </div>

@@ -1,11 +1,85 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import medicamentos from '../data/mockMedicamentos.json'
 import CardMedicamento from '../components/CardMedicamento'
+import {
+  listarMedicamentos,
+  listarHistorico,
+  confirmarDose,
+} from '../services/medicamentoService'
+import { mensagemDeErro } from '../services/api'
+
+// Data de hoje no formato da API (AAAA-MM-DD), no fuso local
+const hoje = () => new Date().toLocaleDateString('en-CA')
 
 function Dashboard() {
-  const pendentes = medicamentos.filter((m) => m.status === 'pendente').length
-  const concluidos = medicamentos.filter((m) => m.status === 'concluido').length
-  const totalCadastrados = medicamentos.length
+  const [itens, setItens] = useState([])
+  const [totalCadastrados, setTotalCadastrados] = useState(0)
+  const [carregando, setCarregando] = useState(true)
+  const [confirmando, setConfirmando] = useState('')
+  const [erro, setErro] = useState('')
+
+  async function carregar() {
+    setErro('')
+    try {
+      const [medicamentos, doses] = await Promise.all([
+        listarMedicamentos(),
+        listarHistorico(),
+      ])
+      const dataHoje = hoje()
+
+      // Cada horário de cada medicamento vira um item da agenda de hoje
+      const agenda = medicamentos
+        .flatMap((med) =>
+          med.horarios
+            .split(',')
+            .map((h) => h.trim())
+            .filter(Boolean)
+            .map((horario) => ({
+              chave: `${med.id}-${horario}`,
+              medicamentoId: med.id,
+              nome: med.nome,
+              dose: med.dosagem,
+              horario,
+              status: doses.some(
+                (d) =>
+                  d.medicamento_id === med.id &&
+                  d.data === dataHoje &&
+                  d.hora.slice(0, 5) === horario
+              )
+                ? 'concluido'
+                : 'pendente',
+            }))
+        )
+        .sort((a, b) => a.horario.localeCompare(b.horario))
+
+      setItens(agenda)
+      setTotalCadastrados(medicamentos.length)
+    } catch (err) {
+      setErro(mensagemDeErro(err))
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  useEffect(() => {
+    carregar()
+  }, [])
+
+  async function handleConfirmar(item) {
+    setConfirmando(item.chave)
+    setErro('')
+    try {
+      await confirmarDose(item.medicamentoId, hoje(), item.horario)
+      await carregar()
+    } catch (err) {
+      setErro(mensagemDeErro(err))
+    } finally {
+      setConfirmando('')
+    }
+  }
+
+  const pendentes = itens.filter((i) => i.status === 'pendente').length
+  const concluidos = itens.filter((i) => i.status === 'concluido').length
 
   return (
     <div className="min-h-screen flex bg-gray-50">
@@ -47,17 +121,36 @@ function Dashboard() {
         {/* Lista de medicamentos */}
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Agenda de hoje</h1>
 
-        <div className="space-y-3">
-          {medicamentos.map((med) => (
-            <CardMedicamento
-              key={med.id}
-              nome={med.nome}
-              dose={med.dose}
-              horario={med.horario}
-              status={med.status}
-            />
-          ))}
-        </div>
+        {erro && (
+          <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mb-4">
+            {erro}
+          </p>
+        )}
+
+        {carregando ? (
+          <p className="text-gray-500">Carregando...</p>
+        ) : itens.length === 0 && !erro ? (
+          <p className="text-gray-500">
+            Nenhum medicamento cadastrado ainda.{' '}
+            <Link to="/novo-medicamento" className="text-blue-700 font-medium">
+              Cadastrar o primeiro
+            </Link>
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {itens.map((item) => (
+              <CardMedicamento
+                key={item.chave}
+                nome={item.nome}
+                dose={item.dose}
+                horario={item.horario}
+                status={item.status}
+                confirmando={confirmando === item.chave}
+                onConfirmar={() => handleConfirmar(item)}
+              />
+            ))}
+          </div>
+        )}
 
       </main>
     </div>
