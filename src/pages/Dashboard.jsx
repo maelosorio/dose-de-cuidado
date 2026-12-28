@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import BotaoSair from '../components/BotaoSair'
 import CardMedicamento from '../components/CardMedicamento'
 import {
   listarMedicamentos,
@@ -94,6 +95,7 @@ function Dashboard() {
           <Link to="/novo-medicamento">Medicamento</Link>
           <Link to="/historico">Histórico</Link>
           <span className="opacity-50 cursor-not-allowed">Perfil</span>
+          <BotaoSair />
         </nav>
       </aside>
 

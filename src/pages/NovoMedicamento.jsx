@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import BotaoSair from '../components/BotaoSair'
 import { cadastrarMedicamento } from '../services/medicamentoService'
 import { mensagemDeErro } from '../services/api'
 
@@ -51,6 +52,7 @@ function NovoMedicamento() {
           </Link>
           <Link to="/historico">Histórico</Link>
           <span className="opacity-50 cursor-not-allowed">Perfil</span>
+          <BotaoSair />
         </nav>
       </aside>
 
