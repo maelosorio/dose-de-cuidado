@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import AlertaDose from './components/AlertaDose'
 import Login from './pages/Login'
 import Cadastro from './pages/Cadastro'
 import Dashboard from './pages/Dashboard'
@@ -16,6 +17,7 @@ function App() {
         <Route path="/historico" element={<Historico />} />
         <Route path="/editar-medicamento/:id" element={<NovoMedicamento />} />
       </Routes>
+      <AlertaDose />
     </BrowserRouter>
   )
 }

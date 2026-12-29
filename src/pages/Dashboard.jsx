@@ -66,6 +66,9 @@ function Dashboard() {
 
   useEffect(() => {
     carregar()
+    // Atualiza a agenda quando uma dose é confirmada pelo alerta
+    window.addEventListener('dose-confirmada', carregar)
+    return () => window.removeEventListener('dose-confirmada', carregar)
   }, [])
 
   async function handleConfirmar(item) {
@@ -73,7 +76,8 @@ function Dashboard() {
     setErro('')
     try {
       await confirmarDose(item.medicamentoId, hoje(), item.horario)
-      await carregar()
+      // Recarrega a agenda e fecha o alerta dessa dose, se estiver aberto
+      window.dispatchEvent(new Event('dose-confirmada'))
     } catch (err) {
       setErro(mensagemDeErro(err))
     } finally {
