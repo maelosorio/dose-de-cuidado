@@ -14,6 +14,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/novo-medicamento" element={<NovoMedicamento />} />
         <Route path="/historico" element={<Historico />} />
+        <Route path="/editar-medicamento/:id" element={<NovoMedicamento />} />
       </Routes>
     </BrowserRouter>
   )

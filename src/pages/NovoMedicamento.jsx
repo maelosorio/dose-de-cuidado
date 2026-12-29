@@ -1,17 +1,47 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import BotaoSair from '../components/BotaoSair'
-import { cadastrarMedicamento } from '../services/medicamentoService'
+import {
+  cadastrarMedicamento,
+  editarMedicamento,
+  listarMedicamentos,
+} from '../services/medicamentoService'
 import { mensagemDeErro } from '../services/api'
 
 function NovoMedicamento() {
   const navigate = useNavigate()
+  // Se o endereço tem um id, a tela está editando; se não, está cadastrando
+  const { id } = useParams()
   const [nome, setNome] = useState('')
   const [dosagem, setDosagem] = useState('')
   const [horario, setHorario] = useState('')
   const [frequencia, setFrequencia] = useState('')
   const [erro, setErro] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // Na edição, busca o medicamento e preenche os campos
+  useEffect(() => {
+    setNome('')
+    setDosagem('')
+    setHorario('')
+    setFrequencia('')
+    setErro('')
+    if (!id) return
+
+    listarMedicamentos()
+      .then((medicamentos) => {
+        const med = medicamentos.find((m) => m.id === id)
+        if (!med) {
+          setErro('Medicamento não encontrado.')
+          return
+        }
+        setNome(med.nome)
+        setDosagem(med.dosagem)
+        setHorario(med.horarios)
+        setFrequencia(med.frequencia)
+      })
+      .catch((err) => setErro(mensagemDeErro(err)))
+  }, [id])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -25,12 +55,17 @@ function NovoMedicamento() {
     setIsSubmitting(true)
     setErro('')
     try {
-      await cadastrarMedicamento({
+      const dados = {
         nome,
         dosagem,
         horarios: horario,
         frequencia: frequencia || 'Diariamente',
-      })
+      }
+      if (id) {
+        await editarMedicamento(id, dados)
+      } else {
+        await cadastrarMedicamento(dados)
+      }
       navigate('/dashboard')
     } catch (err) {
       setErro(mensagemDeErro(err))
@@ -58,8 +93,12 @@ function NovoMedicamento() {
 
       {/* Conteúdo */}
       <main className="flex-1 p-10">
-        <h1 className="text-2xl font-bold text-gray-900">Novo Medicamento</h1>
-        <p className="text-gray-500 mb-6">Preencha os dados para criar um lembrete</p>
+        <h1 className="text-2xl font-bold text-gray-900">
+          {id ? 'Editar Medicamento' : 'Novo Medicamento'}
+        </h1>
+        <p className="text-gray-500 mb-6">
+          {id ? 'Altere os dados e clique em Atualizar' : 'Preencha os dados para criar um lembrete'}
+        </p>
 
         <div className="bg-white rounded-xl shadow-sm p-8 max-w-3xl">
           <form className="grid grid-cols-1 md:grid-cols-2 gap-5" onSubmit={handleSubmit}>
@@ -159,7 +198,7 @@ function NovoMedicamento() {
                 disabled={isSubmitting}
                 className="bg-blue-800 text-white font-semibold px-6 py-2 rounded-lg hover:bg-blue-900 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? 'SALVANDO...' : 'SALVAR'}
+                {isSubmitting ? 'SALVANDO...' : id ? 'ATUALIZAR' : 'SALVAR'}
               </button>
               <button
                 type="button"

@@ -1,4 +1,4 @@
-function CardMedicamento({ nome, dose, horario, status, onConfirmar, confirmando }) {
+function CardMedicamento({ nome, dose, horario, status, onConfirmar, confirmando, onEditar, onExcluir }) {
   const cores = {
     concluido: { borda: 'border-green-500', badge: 'bg-green-100 text-green-700' },
     pendente: { borda: 'border-yellow-500', badge: 'bg-yellow-100 text-yellow-700' },
@@ -31,6 +31,24 @@ function CardMedicamento({ nome, dose, horario, status, onConfirmar, confirmando
         <span className={`px-3 py-1 rounded-full text-sm font-medium ${cores[status].badge}`}>
           {textoStatus[status]}
         </span>
+        {onEditar && (
+          <button
+            type="button"
+            onClick={onEditar}
+            className="text-sm font-medium text-blue-700 cursor-pointer hover:underline"
+          >
+            Editar
+          </button>
+        )}
+        {onExcluir && (
+          <button
+            type="button"
+            onClick={onExcluir}
+            className="text-sm font-medium text-red-700 cursor-pointer hover:underline"
+          >
+            Excluir
+          </button>
+        )}
       </div>
     </div>
   )

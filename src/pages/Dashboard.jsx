@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import BotaoSair from '../components/BotaoSair'
 import CardMedicamento from '../components/CardMedicamento'
 import {
   listarMedicamentos,
   listarHistorico,
   confirmarDose,
+  excluirMedicamento,
 } from '../services/medicamentoService'
 import { mensagemDeErro } from '../services/api'
 
@@ -13,6 +14,7 @@ import { mensagemDeErro } from '../services/api'
 const hoje = () => new Date().toLocaleDateString('en-CA')
 
 function Dashboard() {
+  const navigate = useNavigate()
   const [itens, setItens] = useState([])
   const [totalCadastrados, setTotalCadastrados] = useState(0)
   const [carregando, setCarregando] = useState(true)
@@ -76,6 +78,22 @@ function Dashboard() {
       setErro(mensagemDeErro(err))
     } finally {
       setConfirmando('')
+    }
+  }
+
+  async function handleExcluir(item) {
+    // Pergunta antes: a exclusão não pode ser desfeita
+    const certeza = window.confirm(
+      `Tem certeza que deseja remover ${item.nome}? O histórico dele também será apagado.`
+    )
+    if (!certeza) return
+
+    setErro('')
+    try {
+      await excluirMedicamento(item.medicamentoId)
+      await carregar()
+    } catch (err) {
+      setErro(mensagemDeErro(err))
     }
   }
 
@@ -149,6 +167,8 @@ function Dashboard() {
                 status={item.status}
                 confirmando={confirmando === item.chave}
                 onConfirmar={() => handleConfirmar(item)}
+                onEditar={() => navigate(`/editar-medicamento/${item.medicamentoId}`)}
+                onExcluir={() => handleExcluir(item)}
               />
             ))}
           </div>
